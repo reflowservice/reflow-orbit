@@ -419,6 +419,9 @@ const SEM={rosso:{t:'Da tagliare',c:'var(--s-rosso)',h:'#e5484d'},giallo:{t:'Da 
 const ORD={rosso:0,giallo:1,verde:2,grigio:3,spento:4,nd:5};
 const GRP=[['rosso','Da tagliare'],['giallo','Da programmare'],['verde','In ordine'],['altro','Senza dato']];
 const num=(v,d=2)=>v==null?'–':Number(v).toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d});
+const SUD=['PUGLIA','SICILIA','SARDEGNA','CALABRIA','BASILICATA','CAMPANIA'];
+const stagT=i=>SUD.includes((i.regione||'').toUpperCase().trim())?'da febbraio a maggio e da ottobre a novembre':'da marzo a novembre';
+const dS=s=>dIT(s,{day:'numeric',month:'short'});
 const dIT=(s,o)=>s?new Date(s+'T00:00:00').toLocaleDateString('it-IT',o||{day:'numeric',month:'short',year:'numeric'}):'–';
 let D=null, F={sem:'',pm:'',q:'',vista:'cliente'};
 
@@ -451,7 +454,8 @@ function testata(){
   document.querySelectorAll('.tl').forEach(b=>b.onclick=()=>{F.sem=F.sem===b.dataset.g?'':b.dataset.g;tutto();});
   const off=B.some(i=>eff(i).off);
   $('season').hidden=!off;
-  if(off){const al=B.map(i=>eff(i).al).filter(Boolean).sort().pop();$('season-t').innerHTML=`<b>Avvisi in pausa fino a marzo.</b> Colori e conteggi mostrano la situazione al ${dIT(al,{day:'numeric',month:'long'})}, ultimo giorno di stagione.`;}
+  if(off){const P=B.filter(i=>eff(i).off),al=[...new Set(P.map(i=>eff(i).al).filter(Boolean))].sort().map(a=>dIT(a,{day:'numeric',month:'long'}));
+    $('season-t').innerHTML=`<b>Avvisi in pausa per ${P.length===B.length?'tutti gli impianti':P.length+' impianti su '+B.length}.</b> Per questi colori e conteggi mostrano la situazione all'ultimo giorno di stagione (${al.join(', ')}). Avvisi attivi da marzo a novembre al Nord e al Centro, da febbraio a maggio e da ottobre a novembre al Sud.`;}
   mappa(B);
 }
 function mappa(B){
@@ -466,7 +470,7 @@ function mappa(B){
   $('map').innerHTML=`<svg viewBox="-10 -10 ${IT.w+20} ${IT.h+20}" role="img" aria-label="Mappa degli impianti">${g}<path class="land" d="${IT.d}"/>${dots}</svg><div class="map-note">Un punto per impianto. Tocca per aprire la scheda.</div>`;
   $('map').querySelectorAll('.dot').forEach(el=>{
     const i=D.impianti.find(x=>x.id===el.dataset.id);
-    el.onmouseenter=ev=>tip(ev,`<b>${esc(i.nome)}</b><span>${esc(sem(eff(i).k).t)}${eff(i).off?' al 31 ott':''}</span>`);
+    el.onmouseenter=ev=>tip(ev,`<b>${esc(i.nome)}</b><span>${esc(sem(eff(i).k).t)}${eff(i).off?' al '+dS(eff(i).al):''}</span>`);
     el.onmousemove=ev=>tip(ev);el.onmouseleave=()=>tip();
     el.onclick=()=>{tip();location.hash='impianto/'+i.id;};
     el.onkeydown=ev=>{if(ev.key==='Enter')el.onclick();};
@@ -498,14 +502,14 @@ function card(i){
   const lv=st.livello_pct!=null?Math.min(100,st.livello_pct):null;
   const days=i.stato?.giorni_alla_soglia;
   const gnote=e.k==='nd'?'':lv==null?`<div class="gnote"><span>Livello di taglio non ancora stimabile</span></div>`
-    :`<div class="gauge"><i style="width:${lv}%;--c:${s.c}"></i></div><div class="gnote"><span>${lv}% verso il livello di taglio${e.off?' (31 ott)':''}</span><span>${!e.off&&days!=null&&e.k!=='rosso'?'soglia tra ~'+days+' gg':''}</span></div>`;
+    :`<div class="gauge"><i style="width:${lv}%;--c:${s.c}"></i></div><div class="gnote"><span>${lv}% verso il livello di taglio${e.off?' ('+dS(e.al)+')':''}</span><span>${!e.off&&days!=null&&e.k!=='rosso'?'soglia tra ~'+days+' gg':''}</span></div>`;
   return `<button class="card" data-id="${esc(i.id)}">
     <div class="ph" data-img="${esc(i.immagine||'')}">${i.immagine?`<img alt="">`:'<div class="noimg">Area dell\'impianto da individuare</div>'}
       ${i.immagine_bbox?`<svg viewBox="0 0 512 512" preserveAspectRatio="xMidYMid slice">${contorno(i.geometria,i.immagine_bbox,512,512,2.4)}</svg>`:''}
-      <span class="chip${e.off?' off':''}" style="--c:${s.c}"><i></i>${esc(s.t)}${e.off?' <small>al 31 ott</small>':''}</span>
+      <span class="chip${e.off?' off':''}" style="--c:${s.c}"><i></i>${esc(s.t)}${e.off?' <small>al '+dS(e.al)+'</small>':''}</span>
       ${haDi(i)?`<span class="ha">${num(haDi(i),1)} ha</span>`:''}</div>
     <div class="cb"><div class="cn">${esc(i.nome)}</div><div class="cm">${esc(titolo(i.regione))}${i.pm?', PM '+esc(titolo(i.pm)):''}${i.sfalcio==='su richiesta'?'<span class="tag" title="Sfalcio non a contratto: si fa su richiesta del cliente">Su richiesta</span>':i.sfalcio==='in attivazione'?'<span class="tag" title="Contratto O&M o sfalcio non ancora attivo: avviso solo informativo">In attivazione</span>':''}</div>
-      ${e.k==='nd'?'':`<div class="cf"><div class="metric"><b>${num(e.off&&e.st.ndvi_stagione!=null?e.st.ndvi_stagione:i.stato?.ndvi)}</b><span>${e.off?'verde al 31 ott':'indice di verde'}</span></div>${spark(i.serie,e)}</div>`}
+      ${e.k==='nd'?'':`<div class="cf"><div class="metric"><b>${num(e.off&&e.st.ndvi_stagione!=null?e.st.ndvi_stagione:i.stato?.ndvi)}</b><span>${e.off?'verde al '+dS(e.al):'indice di verde'}</span></div>${spark(i.serie,e)}</div>`}
       ${gnote}</div></button>`;
 }
 const titolo=s=>String(s||'').toLowerCase().replace(/(^|[\s'-])\S/g,m=>m.toUpperCase());
@@ -607,10 +611,10 @@ async function scheda(id){
       </div>
       <div class="panel">
         <div class="verdict"><div class="vdot${e.off?' off':''}" style="--c:${s.c}"><i></i></div><div><h4>${esc(s.t)}</h4><p>${esc(e.motivo||'')}</p></div></div>
-        ${e.off?`<div class="offnote">Avvisi in pausa fino a marzo. Questa è la situazione al ${dIT(e.al,{day:'numeric',month:'long'})}, ultimo giorno di stagione; l'ultima immagine utile è del ${dIT(st.data_immagine)}.</div>`:''}
+        ${e.off?`<div class="offnote">Avvisi in pausa: per questo impianto sono attivi ${stagT(i)}. Questa è la situazione al ${dIT(e.al,{day:'numeric',month:'long'})}, ultimo giorno di stagione; l'ultima immagine utile è del ${dIT(st.data_immagine)}.</div>`:''}
         ${binario(e)}
         <div class="stats">
-          <div class="st"><span>${e.off?'Indice di verde al 31 ott':'Indice di verde'}</span><b>${num(e.off&&e.st.ndvi_stagione!=null?e.st.ndvi_stagione:st.ndvi)}</b></div>
+          <div class="st"><span>${e.off?'Indice di verde al '+dS(e.al):'Indice di verde'}</span><b>${num(e.off&&e.st.ndvi_stagione!=null?e.st.ndvi_stagione:st.ndvi)}</b></div>
           <div class="st"><span>Ultima immagine utile</span><b>${dIT(st.data_immagine,{day:'numeric',month:'short'})}${e.off?' <small>· verde '+num(st.ndvi)+'</small>':''}</b></div>
           <div class="st"><span>Ricrescita</span><b>${e.st.livello_pct!=null?Math.min(150,e.st.livello_pct)+'<small>%</small>':'–'}</b></div>
           <div class="st"><span>Soglia di avviso</span><b>${e.off?'–':(st.soglia_gialla!=null&&st.ndvi>=st.soglia_gialla)?'Superata':days!=null?'tra ~'+days+' <small>gg</small>':'–'}</b></div>
@@ -622,7 +626,7 @@ async function scheda(id){
       </div>
     </div>
     <div class="panel"><h3>Andamento del verde negli ultimi 18 mesi</h3>${grafico(i,e)}</div>
-    <p class="foot">L'indice di verde è il valore mediano dell'area, calcolato solo sulle immagini con almeno l'80% dell'area senza nuvole. Il satellite misura quanto è verde il prato, non quanto è alto: per questo al Sud gli avvisi sono spenti da giugno a settembre, quando l'erba secca non si vede.</p>
+    <p class="foot">L'indice di verde è il valore mediano dell'area, calcolato solo sulle immagini con almeno l'80% dell'area senza nuvole. Il satellite misura quanto è verde il prato, non quanto è alto: per questo gli avvisi sono attivi da marzo a novembre al Nord e al Centro e, al Sud, da febbraio a maggio e da ottobre a novembre. D'estate al Sud l'erba secca non si vede; d'inverno l'erba bassa resta comunque verde.</p>
   </div>`;
   const m=$('modal');m.hidden=false;requestAnimationFrame(()=>m.classList.add('on'));$('sheet').scrollTop=0;
   $('b-x').onclick=()=>{location.hash='impianti';};$('b-x').focus({preventScroll:true});
