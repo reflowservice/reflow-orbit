@@ -455,7 +455,7 @@ function testata(){
   const off=B.some(i=>eff(i).off);
   $('season').hidden=!off;
   if(off){const P=B.filter(i=>eff(i).off),al=[...new Set(P.map(i=>eff(i).al).filter(Boolean))].sort().map(a=>dIT(a,{day:'numeric',month:'long'}));
-    $('season-t').innerHTML=`<b>Avvisi in pausa per ${P.length===B.length?'tutti gli impianti':P.length+' impianti su '+B.length}.</b> Per questi colori e conteggi mostrano la situazione all'ultimo giorno di stagione (${al.join(', ')}). Avvisi attivi da marzo a novembre al Nord e al Centro, da febbraio a maggio e da ottobre a novembre al Sud.`;}
+    $('season-t').innerHTML=`<b>Avvisi in pausa per ${P.length===B.length?'tutti gli impianti':P.length+' impianti su '+B.length}.</b> ${P.length===B.length?'Colori e conteggi mostrano':'Per questi impianti colori e conteggi mostrano'} la situazione all'ultimo giorno di stagione (${al.join(', ')}). Avvisi attivi da marzo a novembre al Nord e al Centro, da febbraio a maggio e da ottobre a novembre al Sud.`;}
   mappa(B);
 }
 function mappa(B){
