@@ -1,4 +1,4 @@
-/* REFLOW ORBIT — strato cloud (sola lettura).
+/* ORBIT — strato cloud (sola lettura).
    Login Microsoft (MSAL, registrazione condivisa "REFLOW ONE" con PLANNER e iMAPS)
    e lettura dei dati prodotti dallo script di monitoraggio:
      - ramo `dati` di questo repository (aggiornamento settimanale automatico,
